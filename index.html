@@ -51,8 +51,23 @@ function finish(){state='over';best=Math.max(best,score);$('best').textContent=b
 $('start').addEventListener('click',()=>state==='paused'?resume():start());$('pause').addEventListener('click',pause);
 for(const [id,dir] of [['left',-1],['right',1]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();move(dir);});
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','a','d','A','D','Escape'].includes(e.key))e.preventDefault();if(e.repeat)return;if(['ArrowLeft','a','A'].includes(e.key))move(-1);if(['ArrowRight','d','D'].includes(e.key))move(1);if(e.key==='Escape'||e.key===' ')pause();});
-renderer.domElement.addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId);});
-renderer.domElement.addEventListener('pointerup',e=>{if(swipe&&swipe.id===e.pointerId){const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))move(Math.sign(dx));}swipe=null;});renderer.domElement.addEventListener('pointercancel',()=>swipe=null);
+const canvas=renderer.domElement;
+canvas.addEventListener('pointerdown',e=>{
+  if(swipe || state!=='playing')return;
+  canvas.setPointerCapture(e.pointerId);
+  swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!swipe || swipe.id!==e.pointerId)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+  swipe=null;
+  if(Math.abs(dx)>25 && Math.abs(dx)>Math.abs(dy))move(Math.sign(dx));
+});
+function cancelSwipe(e){
+  if(swipe && swipe.id===e.pointerId)swipe=null;
+}
+canvas.addEventListener('pointercancel',cancelSwipe);
+canvas.addEventListener('lostpointercapture',cancelSwipe);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause();});addEventListener('blur',()=>{if(state==='playing')pause();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 function spawnRow(){const blocked=Math.floor(Math.random()*3)-1;const rock=new THREE.Mesh(obstacleGeo,rockMat);rock.position.set(blocked*2.5,.65,-100);rock.rotation.set(Math.random(),Math.random(),.3);scene.add(rock);obstacles.push(rock);const gemLane=[-1,0,1].filter(l=>l!==blocked)[Math.random()<.5?0:1];for(let i=0;i<3;i++){const gem=new THREE.Mesh(gemGeo,gemMat);gem.position.set(gemLane*2.5,1,-104-i*3);scene.add(gem);gems.push(gem);}}
